@@ -286,6 +286,8 @@ body.mode-text .font-btn { display: inline-block; flex-shrink: 0; }
 #install-banner.show { transform: translateY(0); }
 .install-text { flex: 1; font-size: 13px; color: var(--text2); }
 .install-text strong { font-size: 14px; display: block; color: var(--text); }
+.install-warn { color: var(--accent2); font-weight: 700; margin-top: 4px; }
+.install-steps { margin: 4px 0 0; padding-left: 20px; line-height: 1.7; }
 #install-btn {
   background: var(--accent); color: var(--bg); border: none;
   border-radius: 8px; padding: 7px 14px; font-weight: bold;
@@ -1324,12 +1326,23 @@ window.addEventListener('appinstalled', () => {
   document.getElementById('install-banner').classList.remove('show');
 });
 
-// iOS hint（Safari 沒有 beforeinstallprompt，需手動引導）
-if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !window.navigator.standalone) {
+// 手動安裝說明：iOS 沒有 beforeinstallprompt；LINE 內建瀏覽器無法加入主畫面，要先轉到外部瀏覽器
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+const isLineApp = /\bLine\//i.test(navigator.userAgent);
+if ((isIOS || isLineApp) && !window.navigator.standalone) {
   setTimeout(() => {
-    document.getElementById('install-banner').innerHTML =
-      `<div class="install-text"><strong>加入主畫面</strong>點下方分享 → 「加入主畫面」即可安裝</div>`;
-    document.getElementById('install-banner').classList.add('show');
+    const banner = document.getElementById('install-banner');
+    banner.innerHTML =
+      `<div class="install-text"><strong>加入主畫面</strong>` +
+        `<div class="install-warn">請不要在 LINE 裡面開啟</div>` +
+        `<ol class="install-steps">` +
+          `<li>先點「在瀏覽器中開啟」</li>` +
+          `<li>再按「分享」</li>` +
+          `<li>然後按「加入主畫面」</li>` +
+        `</ol></div>` +
+      `<button id="dismiss-install" aria-label="關閉">✕</button>`;
+    document.getElementById('dismiss-install').onclick = () => banner.classList.remove('show');
+    banner.classList.add('show');
   }, 2000);
 }
 
