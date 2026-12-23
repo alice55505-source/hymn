@@ -276,6 +276,27 @@ body.mode-text .font-btn { display: inline-block; flex-shrink: 0; }
   border: 1px solid rgba(160,60,40,0.3); background: none; color: #a04028;
 }
 
+/* first-run tip card */
+#tip-overlay {
+  position: fixed; inset: 0; z-index: 350; padding: 20px;
+  background: rgba(40,20,5,0.5); display: none; align-items: center; justify-content: center;
+}
+#tip-overlay.show { display: flex; }
+#tip-card {
+  background: var(--bg); border-radius: 18px; padding: 22px 20px 18px;
+  width: 100%; max-width: 380px; max-height: 100%; overflow-y: auto;
+  box-shadow: 0 10px 36px rgba(40,20,5,0.35);
+}
+#tip-card h2 { font-size: 20px; color: var(--text); text-align: center; }
+.tip-lead { font-size: 15px; color: var(--text2); text-align: center; margin: 6px 0 14px; }
+.tip-item { background: var(--surface); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
+.tip-item strong { display: block; font-size: 17px; color: var(--text); margin-bottom: 4px; }
+.tip-item span { font-size: 15px; color: var(--text2); line-height: 1.5; }
+.tip-btns { display: flex; gap: 10px; margin-top: 14px; }
+.tip-btns button { flex: 1; border: none; border-radius: 10px; padding: 13px 0; font-size: 16px; font-weight: bold; cursor: pointer; }
+#tip-close { background: var(--surface2); color: var(--text2); }
+#tip-open { background: var(--accent); color: var(--bg); }
+
 /* PWA install banner */
 #install-banner {
   position: fixed; bottom: 0; left: 0; right: 0; z-index: 300;
@@ -424,6 +445,20 @@ body.mode-text .font-btn { display: inline-block; flex-shrink: 0; }
 </div>
 
 <div id="toast"></div>
+
+<!-- FIRST-RUN TIP CARD -->
+<div id="tip-overlay">
+  <div id="tip-card" role="dialog" aria-modal="true" aria-labelledby="tip-title">
+    <h2 id="tip-title">使用小提示</h2>
+    <div class="tip-lead">按右上方的 ⚙ 進入設定，可以：</div>
+    <div class="tip-item"><strong>切換圖片或文字</strong><span>選「圖片樂譜」看譜，選「純文字」看大字歌詞，字體大小可調整</span></div>
+    <div class="tip-item"><strong>下載離線使用</strong><span>先下載歌詞或樂譜圖片，沒有網路也能看</span></div>
+    <div class="tip-btns">
+      <button id="tip-close">知道了</button>
+      <button id="tip-open">前往設定</button>
+    </div>
+  </div>
+</div>
 
 <!-- PWA INSTALL BANNER -->
 <div id="install-banner">
@@ -1346,6 +1381,19 @@ if ((isIOS || isLineApp) && !window.navigator.standalone) {
     banner.classList.add('show');
   }, 2000);
 }
+
+// ──────────────────────────────────────────────────────────────
+// FIRST-RUN TIP CARD（只顯示一次；在 LINE 裡不顯示，等轉到瀏覽器再提示）
+// ──────────────────────────────────────────────────────────────
+function closeTip() {
+  document.getElementById('tip-overlay').classList.remove('show');
+  try { localStorage.setItem('hymn_tip_seen', '1'); } catch(e) {}
+}
+document.getElementById('tip-close').onclick = closeTip;
+document.getElementById('tip-open').onclick = () => { closeTip(); openSettings(); };
+let tipSeen = false;
+try { tipSeen = localStorage.getItem('hymn_tip_seen') === '1'; } catch(e) {}
+if (!tipSeen && !isLineApp) document.getElementById('tip-overlay').classList.add('show');
 
 // ──────────────────────────────────────────────────────────────
 // SERVICE WORKER
