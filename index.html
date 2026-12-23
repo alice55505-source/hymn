@@ -1337,8 +1337,9 @@ if ((isIOS || isLineApp) && !window.navigator.standalone) {
         `<div class="install-warn">請不要在 LINE 裡面開啟</div>` +
         `<ol class="install-steps">` +
           `<li>先點「在瀏覽器中開啟」</li>` +
-          `<li>再按「分享」</li>` +
-          `<li>然後按「加入主畫面」</li>` +
+          (isIOS
+            ? `<li>再按「分享」</li><li>然後按「加入主畫面」</li>`
+            : `<li>再按下方「安裝」（沒出現就按右上角 ⋮ →「加到主畫面」）</li>`) +
         `</ol></div>` +
       `<button id="dismiss-install" aria-label="關閉">✕</button>`;
     document.getElementById('dismiss-install').onclick = () => banner.classList.remove('show');
