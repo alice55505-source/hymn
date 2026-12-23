@@ -237,7 +237,7 @@ body.mode-text .font-btn { display: inline-block; flex-shrink: 0; }
 
 /* settings overlay */
 #settings-overlay {
-  position: fixed; inset: 0; z-index: 250;
+  position: fixed; inset: 0; z-index: 320;
   background: rgba(20,10,0,0.55);
   display: none; flex-direction: column;
 }
@@ -276,26 +276,34 @@ body.mode-text .font-btn { display: inline-block; flex-shrink: 0; }
   border: 1px solid rgba(160,60,40,0.3); background: none; color: #a04028;
 }
 
-/* first-run tip card */
-#tip-overlay {
-  position: fixed; inset: 0; z-index: 350; padding: 20px;
-  background: rgba(40,20,5,0.5); display: none; align-items: center; justify-content: center;
+/* first-run guided tour: frames the real buttons and simulates the taps */
+#tour { position: fixed; inset: 0; z-index: 350; display: none; }
+#tour.show { display: block; }
+#tour-frame {
+  position: absolute; border: 3px solid #ffb300; border-radius: 12px; cursor: pointer;
+  box-shadow: 0 0 0 9999px rgba(20,10,0,0.62); transition: all 0.3s;
 }
-#tip-overlay.show { display: flex; }
-#tip-card {
-  background: var(--bg); border-radius: 18px; padding: 22px 20px 18px;
-  width: 100%; max-width: 380px; max-height: 100%; overflow-y: auto;
-  box-shadow: 0 10px 36px rgba(40,20,5,0.35);
+#tour-finger {
+  position: absolute; left: 0; top: 0; width: 44px; height: 44px; margin: -22px 0 0 -22px;
+  border-radius: 50%; background: rgba(255,179,0,0.45); border: 3px solid #fff;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.4); pointer-events: none; transition: transform 0.6s ease;
 }
-#tip-card h2 { font-size: 20px; color: var(--text); text-align: center; }
-.tip-lead { font-size: 15px; color: var(--text2); text-align: center; margin: 6px 0 14px; }
-.tip-item { background: var(--surface); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
-.tip-item strong { display: block; font-size: 17px; color: var(--text); margin-bottom: 4px; }
-.tip-item span { font-size: 15px; color: var(--text2); line-height: 1.5; }
-.tip-btns { display: flex; gap: 10px; margin-top: 14px; }
-.tip-btns button { flex: 1; border: none; border-radius: 10px; padding: 13px 0; font-size: 16px; font-weight: bold; cursor: pointer; }
-#tip-close { background: var(--surface2); color: var(--text2); }
-#tip-open { background: var(--accent); color: var(--bg); }
+#tour-finger.tap::after {
+  content: ''; position: absolute; inset: -3px; border-radius: 50%;
+  border: 3px solid #ffb300; animation: tour-ripple 0.6s ease-out forwards;
+}
+@keyframes tour-ripple { to { transform: scale(2); opacity: 0; } }
+#tour-tip {
+  position: absolute; left: 0; right: 0; margin: 0 auto; width: calc(100% - 28px); max-width: 380px;
+  background: var(--bg); border-radius: 14px; padding: 14px 16px; box-shadow: 0 6px 24px rgba(0,0,0,0.35);
+}
+#tour-title { font-size: 18px; font-weight: bold; color: var(--text); }
+#tour-text { font-size: 15px; line-height: 1.5; color: var(--text2); margin-top: 4px; }
+.tour-btns { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+#tour-count { flex: 1; font-size: 13px; color: var(--text2); }
+.tour-btns button { border: none; border-radius: 10px; height: 44px; padding: 0 18px; font-size: 16px; cursor: pointer; }
+#tour-skip { background: none; color: var(--text2); }
+#tour-next { background: var(--accent); color: #fff; font-weight: bold; }
 
 /* PWA install banner */
 #install-banner {
@@ -446,16 +454,17 @@ body.mode-text .font-btn { display: inline-block; flex-shrink: 0; }
 
 <div id="toast"></div>
 
-<!-- FIRST-RUN TIP CARD -->
-<div id="tip-overlay">
-  <div id="tip-card" role="dialog" aria-modal="true" aria-labelledby="tip-title">
-    <h2 id="tip-title">使用小提示</h2>
-    <div class="tip-lead">按右上方的 ⚙ 進入設定，可以：</div>
-    <div class="tip-item"><strong>切換圖片或文字</strong><span>選「圖片樂譜」看譜，選「純文字」看大字歌詞，字體大小可調整</span></div>
-    <div class="tip-item"><strong>下載離線使用</strong><span>先下載歌詞或樂譜圖片，沒有網路也能看</span></div>
-    <div class="tip-btns">
-      <button id="tip-close">知道了</button>
-      <button id="tip-open">前往設定</button>
+<!-- FIRST-RUN GUIDED TOUR -->
+<div id="tour" role="dialog" aria-modal="true" aria-labelledby="tour-title">
+  <div id="tour-frame"></div>
+  <div id="tour-finger"></div>
+  <div id="tour-tip">
+    <div id="tour-title"></div>
+    <div id="tour-text"></div>
+    <div class="tour-btns">
+      <span id="tour-count"></span>
+      <button id="tour-skip">略過</button>
+      <button id="tour-next"></button>
     </div>
   </div>
 </div>
@@ -1383,17 +1392,71 @@ if ((isIOS || isLineApp) && !window.navigator.standalone) {
 }
 
 // ──────────────────────────────────────────────────────────────
-// FIRST-RUN TIP CARD（只顯示一次；在 LINE 裡不顯示，等轉到瀏覽器再提示）
+// FIRST-RUN GUIDED TOUR（只顯示一次；在 LINE 裡不顯示，等轉到瀏覽器再提示）
+// 框住真正的按鈕並模擬點按；示範過程不會改設定，也不會真的下載
 // ──────────────────────────────────────────────────────────────
-function closeTip() {
-  document.getElementById('tip-overlay').classList.remove('show');
+const TOUR_STEPS = [
+  { target: '#settings-btn', title: '打開設定', text: '點右上方的 ⚙ 進入設定' },
+  { target: '#settings-panel .seg', title: '切換圖片或文字', text: '「圖片樂譜」看譜，「純文字」看大字歌詞',
+    taps: ['.seg [data-mode="score"]', '.seg [data-mode="text"]'],
+    onTap: el => document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('active', b === el)) },
+  { target: '#offline-btn', title: '下載歌詞', text: '按這裡下載後，沒有網路也能看文字歌詞' },
+  { target: '#score-dl-list', title: '下載樂譜圖片', text: '按這裡下載後，沒有網路也能看圖片樂譜。檔案較大，建議用 Wi-Fi' },
+];
+const tourEl = id => document.getElementById(id);
+let tourStep = -1, tourTimers = [];
+
+function placeTour() {
+  if (tourStep < 0) return;
+  const r = document.querySelector(TOUR_STEPS[tourStep].target).getBoundingClientRect(), pad = 6;
+  const f = tourEl('tour-frame').style;
+  f.left = r.left - pad + 'px'; f.top = r.top - pad + 'px';
+  f.width = r.width + pad * 2 + 'px'; f.height = r.height + pad * 2 + 'px';
+  const tip = tourEl('tour-tip'), h = tip.offsetHeight, below = r.bottom + 30;
+  tip.style.top = (below + h < innerHeight ? below : Math.max(8, r.top - 30 - h)) + 'px';
+  requestAnimationFrame(placeTour);
+}
+function simulateTaps(n) {
+  const step = TOUR_STEPS[n], taps = step.taps || [step.target], finger = tourEl('tour-finger');
+  let i = 0;
+  const later = (fn, ms) => tourTimers.push(setTimeout(fn, ms));
+  (function loop() {
+    const el = document.querySelector(taps[i++ % taps.length]), r = el.getBoundingClientRect();
+    finger.classList.remove('tap');
+    finger.style.transform = `translate(${r.left + r.width / 2}px, ${r.top + r.height / 2}px)`;
+    later(() => { finger.classList.add('tap'); if (step.onTap) step.onTap(el); }, 700);
+    later(loop, 1900);
+  })();
+}
+function showTourStep(n) {
+  tourTimers.forEach(clearTimeout); tourTimers = [];
+  applySettings();   // 還原示範時切換的外觀
+  if (n === 1) openSettings();
+  const starting = tourStep < 0;
+  tourStep = n;
+  tourEl('tour-title').textContent = TOUR_STEPS[n].title;
+  tourEl('tour-text').textContent = TOUR_STEPS[n].text;
+  tourEl('tour-count').textContent = `${n + 1} / ${TOUR_STEPS.length}`;
+  tourEl('tour-next').textContent = n === TOUR_STEPS.length - 1 ? '完成' : '下一步';
+  tourEl('tour').classList.add('show');
+  if (starting) placeTour();
+  simulateTaps(n);
+}
+function endTour() {
+  tourTimers.forEach(clearTimeout); tourTimers = [];
+  tourStep = -1;
+  tourEl('tour').classList.remove('show');
+  applySettings();
   try { localStorage.setItem('hymn_tip_seen', '1'); } catch(e) {}
 }
-document.getElementById('tip-close').onclick = closeTip;
-document.getElementById('tip-open').onclick = () => { closeTip(); openSettings(); };
+// 完成後設定保持開啟，可以直接操作
+function nextTourStep() { tourStep < TOUR_STEPS.length - 1 ? showTourStep(tourStep + 1) : endTour(); }
+tourEl('tour-next').onclick = nextTourStep;
+tourEl('tour-frame').onclick = nextTourStep;
+tourEl('tour-skip').onclick = () => { endTour(); closeSettings(); };
 let tipSeen = false;
 try { tipSeen = localStorage.getItem('hymn_tip_seen') === '1'; } catch(e) {}
-if (!tipSeen && !isLineApp) document.getElementById('tip-overlay').classList.add('show');
+if (!tipSeen && !isLineApp) showTourStep(0);
 
 // ──────────────────────────────────────────────────────────────
 // SERVICE WORKER
